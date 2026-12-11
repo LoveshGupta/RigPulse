@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>RigPulse</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0d14; --bg1:rgba(22,32,74,.33); --bg2:rgba(58,26,90,.27); --bg3:#0a0d14;
+  --card:rgba(255,255,255,.045); --card-bd:rgba(255,255,255,.08); --chip:rgba(255,255,255,.03);
+  --track:rgba(255,255,255,.07); --fring:rgba(255,255,255,.12);
+  --gridline:rgba(255,255,255,.06); --line:rgba(255,255,255,.08);
+  --glass-hi:rgba(255,255,255,.06); --shadow:none;
+  --tip:rgba(13,17,26,.88); --cross:rgba(255,255,255,.28); --drawer:rgba(12,16,26,.90);
+  --tx:#e8ecf4; --mut:#8b94a8; --dim:#5b6479;
+  --cpu:#5b8cff; --mem:#b36bff; --gpu:#2ee6a6; --mb:#ffb347; --dsk:#ff6b9d; --fan:#4fd8ff; --pow:#ffd34d; --net:#38bdf8;
+  --ok:#2ee6a6; --warn:#ffb347; --bad:#ff5c6c; --glow:60%;
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eaf1fb; --bg1:rgba(91,140,255,.28); --bg2:rgba(46,216,170,.22); --bg3:#dfe9f7; --bg4:rgba(167,118,255,.20);
+  --card:rgba(255,255,255,.64); --card-bd:rgba(255,255,255,.92); --chip:rgba(255,255,255,.58);
+  --track:rgba(15,23,42,.09); --fring:rgba(15,23,42,.18);
+  --gridline:rgba(15,23,42,.07); --line:rgba(15,23,42,.08);
+  --glass-hi:rgba(255,255,255,.96); --shadow:0 12px 32px rgba(20,40,80,.08),0 1px 2px rgba(20,40,80,.05),0 0 0 1px rgba(15,23,42,.05);
+  --tip:rgba(255,255,255,.92); --cross:rgba(15,23,42,.26); --drawer:rgba(244,248,255,.86);
+  --tx:#0f172a; --mut:#475569; --dim:#64748b;
+  --cpu:#2563eb; --mem:#7c3aed; --gpu:#059669; --mb:#d97706; --dsk:#db2777; --fan:#0284c7; --pow:#d97706; --net:#0284c7;
+  --ok:#059669; --warn:#d97706; --bad:#e11d48; --glow:0%;
+}
+*{box-sizing:border-box;margin:0}
+body{background:#0a0d14;background:radial-gradient(1100px 580px at 12% -5%,var(--bg1),transparent),radial-gradient(900px 520px at 95% 5%,var(--bg2),transparent),linear-gradient(155deg,var(--bg),var(--bg3));
+  color:#e8ecf4;color:var(--tx);font:14px/1.4 "Segoe UI",system-ui,sans-serif;min-height:100vh;padding:28px;transition:background-color .25s,color .25s;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+[data-theme="light"] body{
+  background:
+    radial-gradient(900px 520px at 10% -6%,var(--bg1),transparent 68%),
+    radial-gradient(820px 500px at 92% 4%,var(--bg2),transparent 65%),
+    radial-gradient(760px 520px at 52% 100%,var(--bg4),transparent 65%),
+    linear-gradient(155deg,var(--bg),var(--bg3));
+}
+header{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:16px;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:22px;font-weight:600;letter-spacing:.2px}
+h1 small{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px}
+.sp{-webkit-flex:1;flex:1}
+.pill{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--card-bd);border-radius:99px;background:var(--card);-webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%);box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);color:var(--mut);font-size:12px;margin-left:8px}
+header .pill:first-of-type{margin-left:0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.live .dot{background:var(--ok);box-shadow:0 0 0 0 rgba(46,230,166,.53);-webkit-animation:p 1.6s infinite;animation:p 1.6s infinite}
+.err .dot{background:var(--bad)}
+@-webkit-keyframes p{70%{box-shadow:0 0 0 8px rgba(0,0,0,0)}100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}}
+@keyframes p{70%{box-shadow:0 0 0 8px rgba(0,0,0,0)}100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}}
+select{background:var(--chip);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:12px}
+select option{background:var(--bg);color:var(--tx)}
+/* Flexbox fallback for iOS 9 / legacy Safari without CSS Grid */
+.grid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:-8px}
+.card{background:var(--card);border:1px solid var(--card-bd);border-radius:20px;padding:18px;-webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%);box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);position:relative;min-width:0;width:calc(25% - 16px);margin:8px}
+.card.wide{width:calc(100% - 16px)}
+.card.half{width:calc(50% - 16px)}
+@media(max-width:1359px){.card,.card.half{width:calc(50% - 16px)}}
+@media(max-width:640px){.card,.card.half{width:calc(100% - 16px)}}
+@supports(display:grid){
+  .pill{margin-left:0}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch;grid-auto-flow:dense;margin:0}
+  .card,.card.wide,.card.half{width:auto;margin:0}
+  .card.wide{grid-column:1/-1}
+  .card.half{grid-column:span 2}
+  @media(max-width:1359px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card.half{grid-column:span 1}}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}.card.half{grid-column:span 1}}
+}
+.ch{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;margin-bottom:14px}
+.ico{width:34px;height:34px;border-radius:10px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:rgba(128,144,180,.16);background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);-webkit-flex:none;flex:none;margin-right:10px}
+@supports(gap:10px){.ico{margin-right:0}}
+.ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ch h2{font-size:15px;font-weight:600;min-width:0}
+.ch h2 small{display:block;color:var(--mut);font-size:11.5px;font-weight:400;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:-webkit-flex;display:flex;gap:14px;-webkit-align-items:center;align-items:center}
+.ring{position:relative;width:114px;height:114px;-webkit-flex:none;flex:none;margin-right:14px}
+@supports(gap:10px){.ring{margin-right:0}}
+.ring svg{-webkit-transform:rotate(-90deg);transform:rotate(-90deg);width:100%;height:100%}
+.ring circle{fill:none;stroke-width:10;stroke-linecap:round}
+.ring .bg{stroke:var(--track)}
+.ring .fg{stroke:var(--c);transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1),stroke .4s;-webkit-filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) var(--glow),transparent));filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) var(--glow),transparent))}
+.ring .t{position:absolute;inset:0;top:0;right:0;bottom:0;left:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center;text-align:center}
+.ring .t b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.ring .t span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.stats{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;min-width:0}
+.stats .st{width:50%;padding:0 8px 8px 0}
+@supports(display:grid){.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.stats .st{width:auto;padding:0}}
+.st .l{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:baseline;align-items:baseline;gap:4px;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.st .l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st .pk{font-style:normal;color:var(--dim);font-size:9.5px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-gputip]{cursor:pointer}
+.st .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.st .v small{font-size:11px;color:var(--mut);font-weight:400;margin-left:2px}
+canvas{width:100%;height:84px;display:block;margin-top:14px;cursor:crosshair}
+canvas.sm{height:68px;margin-top:0}
+.tip{position:fixed;z-index:50;pointer-events:none;opacity:0;transition:opacity .12s;min-width:155px;padding:8px 10px;border-radius:11px;
+  background:var(--tip);border:1px solid var(--card-bd);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1px 0 var(--glass-hi),0 8px 24px rgba(0,0,0,.22);font-size:11.5px;color:var(--tx)}
+.tip.on{opacity:1}
+.tip .tt{font-size:10px;color:var(--mut);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.tip .tr{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:6px;line-height:1.45}
+.tip .tr i{width:7px;height:7px;border-radius:2px;-webkit-flex:none;flex:none;margin-right:6px}
+.tip .tr b{margin-left:auto;padding-left:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.leg{display:-webkit-flex;display:flex;gap:14px;font-size:11px;color:var(--mut);margin-top:6px;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.leg span{margin-right:10px}
+@supports(gap:10px){.leg span,.tip .tr i{margin-right:0}}
+.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.sub{margin-top:14px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.bars{display:block}
+.bars .bar{margin-bottom:9px}
+.bars.cols{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.bars.cols .bar{width:33.33%;padding-right:16px}
+@supports(display:grid){.bars{display:grid;gap:9px}.bars .bar{margin-bottom:0}.bars.cols{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:9px 16px}.bars.cols .bar{width:auto;padding-right:0}}
+.bar .h{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);margin-bottom:4px}
+.bar .h span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .h b{color:var(--tx);font-weight:500;font-variant-numeric:tabular-nums;-webkit-flex:none;flex:none}
+.bar .tr{height:6px;border-radius:9px;background:var(--track);overflow:hidden}
+.bar .tr div{height:100%;border-radius:9px;background:var(--c);transition:width .7s}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);font-size:12.5px;text-align:center}
+@-webkit-keyframes spin{to{-webkit-transform:rotate(360deg);transform:rotate(360deg)}}
+@keyframes spin{to{-webkit-transform:rotate(360deg);transform:rotate(360deg)}}
+.fancool{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:-4px}
+.fancool .fanchip{-webkit-flex:1 1 135px;flex:1 1 135px;margin:4px}
+@supports(display:grid){.fancool{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:0}.fancool .fanchip{margin:0}}
+.fanchip{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:9px;padding:9px 10px;border-radius:12px;background:var(--chip);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--glass-hi);min-width:0}
+.fsvg,.dico{width:32px;height:32px;-webkit-flex:none;flex:none;color:var(--c);margin-right:9px}
+@supports(gap:10px){.fsvg,.dico{margin-right:0}}
+.dico{border-radius:9px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:rgba(128,144,180,.14);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.dico svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fsvg .fring{fill:none;stroke:var(--fring);stroke-width:1.4}
+.fsvg .rotor{fill:currentColor;opacity:.28;-webkit-transform-origin:20px 20px;transform-origin:20px 20px;-webkit-animation:spin 2s linear infinite;animation:spin 2s linear infinite;-webkit-animation-play-state:paused;animation-play-state:paused;transition:opacity .3s}
+.fsvg.on .rotor{opacity:.92;-webkit-animation-play-state:running;animation-play-state:running;-webkit-filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) var(--glow),transparent));filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) var(--glow),transparent))}
+.fsvg .hub{fill:var(--bg);stroke:currentColor;stroke-width:1.6}
+.fanchip .fi{min-width:0;-webkit-flex:1;flex:1}
+.fanchip .fn{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fanchip .fv{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px;display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;gap:4px}
+.fanchip .fv small{font-size:11px;color:var(--mut);font-weight:400}
+.fanchip .fv em{font-style:normal;font-size:10.5px;color:var(--dim);margin-left:auto}
+.fanchip .fb{height:3px;border-radius:9px;background:var(--track);overflow:hidden;margin-top:6px}
+.fanchip .fb div{height:100%;border-radius:9px;background:var(--c);width:0;transition:width .7s}
+footer{margin-top:22px;color:var(--dim);font-size:11.5px;text-align:center}
+.pill.btn{cursor:pointer;color:var(--tx);font:inherit;font-size:12px;transition:border-color .15s,background .15s}
+.pill.btn:hover{border-color:var(--cpu)}
+.pill .badge{background:var(--cpu);color:#09111f;font-weight:700;font-size:10px;padding:1px 6px;border-radius:99px}
+.drawer-bg{position:fixed;inset:0;top:0;right:0;bottom:0;left:0;z-index:80;background:rgba(5,8,14,.58);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:none}
+.drawer-bg.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:81;width:430px;max-width:94vw;background:var(--drawer);-webkit-backdrop-filter:blur(24px) saturate(175%);backdrop-filter:blur(24px) saturate(175%);border-left:1px solid var(--card-bd);box-shadow:-12px 0 36px rgba(0,0,0,.22);display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-transform:translateX(100%);transform:translateX(100%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{-webkit-transform:translateX(0);transform:translateX(0)}
+.dh{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dh h3{font-size:15px;font-weight:600;margin:0;-webkit-flex:1;flex:1}
+.dbtn{background:var(--chip);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:11.5px;cursor:pointer}
+.dbtn:hover{border-color:var(--cpu)}
+.dtools{padding:12px 18px;border-bottom:1px solid var(--line);display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;gap:8px}
+.dsearch{width:100%;background:var(--chip);color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:12.5px;outline:none}
+.dsearch:focus{border-color:var(--cpu)}
+.dact{display:-webkit-flex;display:flex;gap:8px;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.dbody{-webkit-flex:1;flex:1;overflow-y:auto;padding:14px 18px}
+.dsec{margin-bottom:16px}
+.dsec-t{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.dchips{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:6px}
+.dchip{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:center;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--chip);border:1px solid var(--line);font-size:12px;color:var(--mut);cursor:pointer;user-select:none}
+.dchip.on{border-color:var(--ok);color:var(--tx);background:rgba(46,230,166,.12)}
+.drow{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;font-size:12px}
+.drow:hover{background:var(--chip)}
+.drow .dn{-webkit-flex:1;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .dt{font-size:10px;color:var(--dim);text-transform:uppercase}
+.drow .dv{font-variant-numeric:tabular-nums;color:var(--mut);font-size:11.5px;margin-right:4px}
+.dhw{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card);overflow:hidden}
+.dhw-h{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-size:12.5px;font-weight:600}
+.dhw-h small{color:var(--mut);font-weight:400;font-size:11px;margin-left:auto}
+.dhw-b{border-top:1px solid var(--line);padding:6px 8px;display:none}
+.dhw.open .dhw-b{display:block}
+.pin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.pin-tile{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.pin-tile .pt-h{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.pin-tile .pt-h span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin-tile .pt-hw{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.pin-tile .pt-v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
+.pin-tile .pt-v small{font-size:11px;color:var(--mut);font-weight:400;margin-left:3px}
+.pin-tile canvas.sm{margin-top:8px;height:52px}
+/* iPad 2 / tablet optimization (1024x768 landscape & 768x1024 portrait) */
+@media(max-width:1024px){
+  body{padding:12px}
+  header{margin-bottom:12px;gap:8px}
+  h1{font-size:18px}
+  h1 small{font-size:11px}
+  .pill{padding:5px 10px;font-size:11.5px}
+  select{padding:3px 6px;font-size:11.5px}
+  .grid{gap:11px}
+  .card{padding:13px;border-radius:16px}
+  .ch{margin-bottom:10px}
+  .ico{width:30px;height:30px;border-radius:9px}
+  .ico svg{width:17px;height:17px}
+  .ch h2{font-size:14px}
+  .row{gap:10px}
+  .ring{width:92px;height:92px}
+  .ring .t b{font-size:19px}
+  .ring .t span{font-size:9px}
+  .st .l{font-size:9.5px}
+  .st .v{font-size:15px}
+  .sub{margin-top:10px;margin-bottom:5px;font-size:10px}
+  canvas{height:60px;margin-top:10px}
+  canvas.sm{height:48px}
+  .leg{font-size:10.5px;gap:10px;margin-top:4px}
+  .fancool{gap:7px}
+  .fanchip{padding:7px 8px}
+  .fsvg,.dico{width:28px;height:28px}
+  .fanchip .fv{font-size:14px}
+  .bars.cols .bar{width:50%}
+  footer{margin-top:14px;font-size:11px}
+}
+@media(max-width:640px){
+  .bars.cols .bar{width:100%;padding-right:0}
+  .row{-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:stretch;align-items:stretch}
+  .ring{margin:auto}
+}
+body.is-fs{padding:14px}
+body.is-fs header{margin-bottom:14px}
+.fs-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+@media(max-width:760px){.fs-lbl{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="host">RigPulse<small id="sub">connecting…</small></h1>
+  <div class="sp"></div>
+  <label class="pill">Theme
+    <select id="th"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">System</option></select>
+  </label>
+  <label class="pill">History
+    <select id="hw"><option value="5" selected>5 m</option><option value="15">15 m</option><option value="30">30 m</option></select>
+  </label>
+  <label class="pill">Refresh
+    <select id="iv"><option value="1000">1 s</option><option value="2000" selected>2 s</option><option value="5000">5 s</option><option value="10000">10 s</option></select>
+  </label>
+  <button type="button" class="pill btn" id="custBtn">Sensors <span class="badge" id="custBadge" style="display:none">0</span></button>
+  <button type="button" class="pill btn fs-btn" id="fsBtn" title="Toggle Fullscreen (F11)"><span id="fsIco"></span><span class="fs-lbl" id="fsLbl">Full</span></button>
+  <div class="pill" id="status"><span class="dot"></span><span id="stxt">connecting</span></div>
+</header>
+
+<main class="grid" id="grid"></main>
+<footer>Libre Hardware Monitor · <span id="src"></span></footer>
+<div class="tip" id="tip"></div>
+
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dh">
+    <h3>Customize Sensors</h3>
+    <button type="button" class="dbtn" id="drawerClose">Done</button>
+  </div>
+  <div class="dtools">
+    <input type="text" class="dsearch" id="sensorSearch" placeholder="Search hardware or sensors (e.g. Core, Vcore, Temp, Fan)...">
+    <div class="dact">
+      <button type="button" class="dbtn" id="btnResetPrefs">Reset Defaults</button>
+      <button type="button" class="dbtn" id="btnExportPrefs">Export</button>
+      <button type="button" class="dbtn" id="btnImportPrefs">Import</button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+    </div>
+  </div>
+  <div class="dbody" id="drawerBody"></div>
+</aside>
+
+<script src="config.js"></script>
+<script>
+// Source order: ?src=... (remembered for next time) > saved value > default LHM endpoint
+var _qm = location.search.match(/[?&]src=([^&]+)/);
+if(_qm) localStorage.setItem('lhmSrc', decodeURIComponent(_qm[1]).replace(/\/+$/,''));
+var SRC = localStorage.getItem('lhmSrc') || window.LHM_DEFAULT_SRC || 'http://127.0.0.1:8085';
+document.getElementById('src').textContent = SRC + '/data.json';
+var ivSel = $('#iv'), hwSel = $('#hw');
+var savedIv = localStorage.getItem('lhmIv'); if(savedIv) ivSel.value = savedIv;
+var savedHw = localStorage.getItem('lhmHistWin'); if(savedHw) hwSel.value = savedHw;
+var HIST = 150;
+function calcHist(){ HIST = clamp(Math.round(((+hwSel.value||5)*60000)/(+ivSel.value||2000)), 60, 1800); }
+calcHist();
+
+/* ---------- helpers ---------- */
+function $(s,r){ return (r||document).querySelector(s); }
+function each(sel,fn){ Array.prototype.forEach.call(document.querySelectorAll(sel),fn); }
+function flatMap(arr,fn){
+  var out=[];
+  for(var i=0;i<arr.length;i++){ var r=fn(arr[i],i); if(r&&r.length) Array.prototype.push.apply(out,r); }
+  return out;
+}
+function num(v){ var m=String(v==null?'':v).replace(',','.').match(/-?[\d.]+/); return m?parseFloat(m[0]):null; }
+function fmt(v,d){ return v==null?'–':v.toFixed(d||0); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+var ICON = {
+ cpu:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>',
+ mem:'<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 16v3M10 16v3M14 16v3M18 16v3M6 10.5v2M10 10.5v2M14 10.5v2"/></svg>',
+ gpu:'<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="11" rx="2"/><circle cx="9" cy="11.5" r="2.7"/><path d="M15 9.5h4M15 13.5h4M6 20h12"/></svg>',
+ mb:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="5" height="5"/><path d="M15 7h2M15 11h2M7 16h10"/></svg>',
+ dsk:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
+ fan:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C12 6 10 3 8 3.5S6.5 8 10.4 10M13.8 12c4.2 0 7-2 6.6-4S16 6.5 14 10.4M12 13.8c0 4.2 2 7 4 6.5s1.5-4.5-2.4-6.4M10.2 12C6 12 3 14 3.5 16s4.500 1.500 6.400-2.400"/></svg>',
+ pow:'<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+ net:'<svg viewBox="0 0 24 24"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>'
+};
+
+/* ---------- parsing the LHM tree ---------- */
+function flatten(root){
+  var hws=[];
+  (function walk(n,hw){
+    if(n.HardwareId){ hw={id:n.HardwareId,name:n.Text,sensors:[],children:[]}; hws.push(hw); }
+    else if(hw && n.Type){ hw.sensors.push({name:n.Text,type:n.Type,value:num(n.Value),min:num(n.Min),max:num(n.Max),raw:n.Value,rawMin:n.Min,rawMax:n.Max}); }
+    var ch=n.Children||[];
+    for(var i=0;i<ch.length;i++) walk(ch[i],hw);
+  })(root,null);
+  return hws;
+}
+function kind(id){
+  return id.indexOf('/intelcpu')===0||id.indexOf('/amdcpu')===0?'cpu'
+    : id==='/ram'?'ram' : id==='/vram'?'vram' : id.indexOf('/gpu')===0?'gpu'
+    : id.indexOf('/motherboard')===0?'mb' : id.indexOf('/lpc')===0?'sio'
+    : id.indexOf('/nvme')===0||id.indexOf('/hdd')===0||id.indexOf('/ssd')===0||id.indexOf('/storage')===0?'disk'
+    : id.indexOf('/memory/dimm')===0?'dimm' : id.indexOf('/battery')===0?'bat' : id.indexOf('/nic')===0?'nic' : 'other';
+}
+function S(hw,type,re){
+  for(var i=0;i<hw.sensors.length;i++){ var s=hw.sensors[i]; if(s.type===type&&re.test(s.name)) return s; }
+  return null;
+}
+function SS(hw,type,re){
+  return hw.sensors.filter(function(s){ return s.type===type&&(!re||re.test(s.name)); });
+}
+function val(hw,type,re){ var s=S(hw,type,re); return s?s.value:null; }
+
+/* ---------- history & session persistence ---------- */
+var hist={}, peaks={};
+try{
+  var _sh=JSON.parse(sessionStorage.getItem('lhmHist')||'null');
+  if(_sh&&_sh.src===SRC&&_sh.hist){
+    hist=_sh.hist; peaks=_sh.peaks||{};
+    for(var _k in hist){ if(hist.hasOwnProperty(_k)&&hist[_k].length>HIST) hist[_k]=hist[_k].slice(-HIST); }
+  }
+}catch(e){}
+function trimHist(){ for(var k in hist){ if(hist.hasOwnProperty(k)&&hist[k].length>HIST) hist[k]=hist[k].slice(-HIST); } }
+function saveHist(){ try{ sessionStorage.setItem('lhmHist',JSON.stringify({src:SRC,hist:hist,peaks:peaks})); }catch(e){} }
+function push(k,v){ if(v==null) return; if(!hist[k]) hist[k]=[]; hist[k].push(v); if(hist[k].length>HIST) hist[k].shift(); }
+function trackPeak(k,v){ if(v==null) return null; if(peaks[k]==null||v>peaks[k]) peaks[k]=v; return peaks[k]; }
+function rateConv(rawStr,fallbackVal,unit){
+  var v=rawStr!=null?num(rawStr):fallbackVal;
+  if(v==null) return 0;
+  var m=String(rawStr||'').match(/(KB|MB|GB|B)\/s/);
+  var u=m?m[1]:'KB';
+  var toB={B:1,KB:1024,MB:1048576,GB:1073741824};
+  return v*(toB[u]||1024)/(toB[unit]||1024);
+}
+function fmtRateKB(kb,d){
+  if(kb==null) return {v:null,u:'KB/s'};
+  if(kb>=1024) return {v:kb/1024,u:'MB/s',d:d!=null?d:(kb>=10240?1:2)};
+  return {v:kb,u:'KB/s',d:d!=null?d:(kb>=100?0:1)};
+}
+
+/* ---------- UI builders ---------- */
+function level(v,warn,bad){ return v==null?'var(--c)': v>=bad?'var(--bad)': v>=warn?'var(--warn)':null; }
+function ring(id,label,attr){ return '<div class="ring" id="'+id+'" '+(attr||'')+'><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="43"/><circle class="fg" cx="50" cy="50" r="43" stroke-dasharray="270.2" stroke-dashoffset="270.2"/></svg><div class="t"><b>–</b><span>'+label+'</span></div></div>'; }
+function setRing(id,pct,text,warn,bad){
+  var el=$('#'+id); if(!el) return;
+  if(warn==null) warn=75; if(bad==null) bad=90;
+  var fg=$('.fg',el); var p=clamp(pct!=null?pct:0,0,100);
+  fg.style.strokeDashoffset=270.2*(1-p/100);
+  var lv=level(p,warn,bad); fg.style.stroke=lv||'';
+  $('b',el).textContent=text!=null?text:(fmt(pct)+'%');
+}
+function stat(id,l,u){ return '<div class="st" id="st_'+id+'"><div class="l"><span>'+l+'</span><em class="pk" id="'+id+'pk"></em></div><div class="v" id="'+id+'">–<small>'+(u||'')+'</small></div></div>'; }
+function setStat(id,v,d,u,pk,tip){
+  var e=$('#'+id); if(e) e.innerHTML=(v==null?'–':fmt(v,d||0))+(u?'<small>'+u+'</small>':'');
+  var pe=$('#'+id+'pk'); if(pe) pe.textContent=pk||'';
+  var st=$('#st_'+id); if(st&&tip!==undefined) st.title=tip||'';
+}
+function bar(id,label){ return '<div class="bar" id="'+id+'"><div class="h"><span>'+label+'</span><b>–</b></div><div class="tr"><div style="width:0"></div></div></div>'; }
+function setBar(id,pct,text,warn,bad){
+  var e=$('#'+id); if(!e)return;
+  if(warn==null) warn=80; if(bad==null) bad=92;
+  $('b',e).textContent=text;
+  var d=$('.tr div',e); d.style.width=clamp(pct!=null?pct:0,0,100)+'%'; d.style.background=level(pct,warn,bad)||'';
+}
+function fanSvg(pump){
+  var angles=pump?[0,90,180,270]:[0,60,120,180,240,300];
+  var path=pump?'M19 16 C18 11.5 21.5 8 25.5 9.5 C27 10.1 24.8 14 22.2 17 Z':'M19.2 16.4 C17.5 10.5 21 5.5 25.5 6.8 C27.5 7.4 25.2 12.2 22.4 16.8 Z';
+  var blades=angles.map(function(a){ return '<path transform="rotate('+a+' 20 20)" d="'+path+'"/>'; }).join('');
+  return '<svg class="fsvg" viewBox="0 0 40 40">'+(pump?'<circle class="fring" cx="20" cy="20" r="17.5" stroke-dasharray="6 3"/><circle class="fring" cx="20" cy="20" r="13.5"/>':'<circle class="fring" cx="20" cy="20" r="17.5"/>')+'<g class="rotor">'+blades+'</g><circle class="hub" cx="20" cy="20" r="3.8"/></svg>';
+}
+function fanChip(id,label,pump){
+  return '<div class="fanchip" id="'+id+'">'+fanSvg(pump)+'<div class="fi"><div class="fn" title="'+label+'">'+label+'</div><div class="fv"><b>–</b><small>RPM</small><em></em></div><div class="fb"><div></div></div></div></div>';
+}
+function setFanChip(id,rpm,maxRpm,tag){
+  var e=$('#'+id); if(!e) return;
+  var svg=$('.fsvg',e), rotor=$('.rotor',e), b=$('b',e), em=$('em',e), barEl=$('.fb div',e);
+  b.textContent=fmt(rpm);
+  em.textContent=tag||(rpm===0?'idle':'');
+  var on=rpm!=null&&rpm>0;
+  svg.setAttribute('class',on?'fsvg on':'fsvg');
+  if(on){
+    var dur=clamp(2.6-(rpm/2500)*2.0,0.35,2.6);
+    if(Math.abs(dur-(parseFloat(e.getAttribute('data-dur'))||0))>0.12){
+      rotor.style.webkitAnimationDuration=dur.toFixed(2)+'s';
+      rotor.style.animationDuration=dur.toFixed(2)+'s';
+      e.setAttribute('data-dur',dur);
+    }
+  }
+  barEl.style.width=clamp((rpm!=null?rpm:0)/Math.max(maxRpm||2500,1)*100,0,100)+'%';
+}
+function drvChip(id,label){
+  return '<div class="fanchip" id="'+id+'"><div class="dico">'+ICON.dsk+'</div><div class="fi"><div class="fn" title="'+label+'">'+label+'</div><div class="fv"><b>–</b><small>°C</small><em></em></div><div class="fb"><div></div></div></div></div>';
+}
+function setDrvChip(id,temp,usedPct,life){
+  var e=$('#'+id); if(!e) return;
+  $('b',e).textContent=fmt(temp);
+  var parts=[]; if(usedPct!=null) parts.push(fmt(usedPct)+'%'); if(life!=null) parts.push(fmt(life)+'% life');
+  $('em',e).textContent=parts.join(' · ');
+  var b=$('.fb div',e); b.style.width=clamp(usedPct!=null?usedPct:0,0,100)+'%'; b.style.background=level(usedPct,80,92)||'';
+}
+function card(cls,color,icon,title,sub,body,extra,right,subId,hdrAttr){
+  return '<section class="card '+(extra||'')+'" style="--c:var('+color+')"><div class="ch" '+(hdrAttr||'')+'><div class="ico">'+ICON[icon]+'</div><h2>'+title+'<small'+(subId?' id="'+subId+'"':'')+'>'+(sub||'')+'</small></h2>'+(right||'')+'</div>'+body+'</section>';
+}
+var LIGHT_PAL={'#5b8cff':'#3566e8','#2ee6a6':'#0c9868','#b36bff':'#7e34f0','#ff6b9d':'#d11a69','#4fd8ff':'#0277b5','#ffd34d':'#c86b04','#ff8a5b':'#d9531e'};
+function hexRgba(h,a){ var n=parseInt(h.slice(1),16); return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'; }
+function palCol(c){ return (document.documentElement.getAttribute('data-theme')==='light'&&LIGHT_PAL[c])||c; }
+function chart(id,series,cls,sharedMin){
+  var leg=series.map(function(s){ return '<span><i data-c="'+s.c+'" style="background:'+palCol(s.c)+'"></i>'+s.l+'</span>'; }).join('');
+  return '<canvas id="'+id+'" class="'+(cls||'')+'" data-shared="'+(sharedMin||'')+'" data-series=\''+JSON.stringify(series)+'\'></canvas><div class="leg">'+leg+'</div>';
+}
+
+var activeCv=null;
+function fmtTip(v,label){
+  if(/KB\/s/.test(label)){ var r=fmtRateKB(v); return fmt(r.v,r.d)+' '+r.u; }
+  if(/RPM|%/.test(label)) return fmt(v,0);
+  if(/MB\/s/.test(label)) return fmt(v,v<10?2:1);
+  return fmt(v,1);
+}
+function posTip(el,px,cy){
+  var tip=$('#tip'), rect=el.getBoundingClientRect(), tw=tip.offsetWidth, th=tip.offsetHeight;
+  var left=rect.left+px+12; if(left+tw>innerWidth-10) left=rect.left+px-tw-12;
+  var y=cy!=null?cy:(rect.top+rect.height/2);
+  var top=y-th-10; if(top<8) top=y+14;
+  tip.style.left=clamp(left,8,innerWidth-tw-8)+'px';
+  tip.style.top=clamp(top,8,innerHeight-th-8)+'px';
+}
+function showTip(cv,px,rows,ts){
+  var tip=$('#tip'); if(!tip||!rows.length){ if(tip) tip.classList.remove('on'); return; }
+  tip.innerHTML=(ts?'<div class="tt">'+ts+'</div>':'')+rows.map(function(r){ return '<div class="tr"><i style="background:'+r.c+'"></i><span>'+r.l+'</span><b>'+fmtTip(r.v,r.l)+'</b></div>'; }).join('');
+  tip.classList.add('on');
+  posTip(cv,px,cv._cy);
+}
+function showGpuTip(el,cx,cy){
+  var idx=+el.getAttribute('data-gputip'), gd=model&&model.gpuDetails&&model.gpuDetails[idx];
+  var tip=$('#tip'); if(!tip||!gd||!gd.length){ if(tip) tip.classList.remove('on'); return; }
+  tip.innerHTML='<div class="tt">GPU Details</div>'+gd.map(function(r){ return '<div class="tr"><i style="background:'+r.c+'"></i><span>'+r.l+'</span><b>'+r.v+'</b></div>'; }).join('');
+  tip.classList.add('on');
+  var rect=el.getBoundingClientRect();
+  posTip(el,clamp(cx-rect.left,0,rect.width),cy);
+}
+function drawChart(cv){
+  var series=JSON.parse(cv.getAttribute('data-series'));
+  var dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+  if(!w||!h) return;
+  if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=h*dpr;}
+  var cs=getComputedStyle(document.documentElement);
+  var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  g.strokeStyle=cs.getPropertyValue('--gridline').trim()||'rgba(255,255,255,.06)'; g.lineWidth=1;
+  for(var i=1;i<4;i++){var gy=h*i/4;g.beginPath();g.moveTo(0,gy);g.lineTo(w,gy);g.stroke();}
+  var sMin=+cv.getAttribute('data-shared');
+  var sharedMax=null;
+  if(sMin){
+    var m=sMin;
+    series.forEach(function(s){ var arr=hist[s.k]||[]; for(var j=0;j<arr.length;j++) if(arr[j]>m) m=arr[j]; });
+    sharedMax=m*1.15;
+  }
+  var step=w/(HIST-1), maxLen=0;
+  series.forEach(function(s){ var l=(hist[s.k]||[]).length; if(l>maxLen) maxLen=l; });
+  var off=cv._hx!=null&&maxLen>1?clamp(Math.round((w-cv._hx)/step),0,maxLen-1):null;
+  var hx=off!=null?w-off*step:null;
+  var showHov=hx!=null&&cv._hx>=w-(maxLen-1)*step-8;
+  var dots=[], rows=[];
+  series.forEach(function(s){
+    var d=hist[s.k]; if(!d||d.length<2) return;
+    var col=palCol(s.c);
+    var mx=s.max!=null?s.max:(sharedMax!=null?sharedMax:Math.max.apply(null,d.concat([1]))*1.15);
+    var mn=s.min!=null?s.min:0;
+    var x=function(idx){ return w-(d.length-1-idx)*step; };
+    var y=function(v){ return h-4-(clamp(v,mn,mx)-mn)/(mx-mn)*(h-8); };
+    g.beginPath();
+    for(var k=0;k<d.length;k++){ if(k) g.lineTo(x(k),y(d[k])); else g.moveTo(x(k),y(d[k])); }
+    g.strokeStyle=col; g.lineWidth=1.8; g.lineJoin='round'; g.stroke();
+    g.lineTo(x(d.length-1),h); g.lineTo(x(0),h); g.closePath();
+    var gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,hexRgba(col,.25)); gr.addColorStop(1,hexRgba(col,0)); g.fillStyle=gr; g.fill();
+    if(showHov){
+      var idx=d.length-1-off;
+      if(idx>=0&&idx<d.length){ dots.push({x:hx,y:y(d[idx]),c:col}); rows.push({l:s.l,c:col,v:d[idx]}); }
+    }
+  });
+  if(showHov&&dots.length){
+    g.save();
+    g.strokeStyle=cs.getPropertyValue('--cross').trim()||'rgba(255,255,255,.28)';
+    g.lineWidth=1; if(g.setLineDash) g.setLineDash([3,3]);
+    g.beginPath(); g.moveTo(hx,0); g.lineTo(hx,h); g.stroke();
+    if(g.setLineDash) g.setLineDash([]);
+    var bg=cs.getPropertyValue('--bg').trim()||'#0a0d14';
+    dots.forEach(function(p){ g.beginPath(); g.arc(p.x,p.y,3.5,0,Math.PI*2); g.fillStyle=p.c; g.fill(); g.lineWidth=1.5; g.strokeStyle=bg; g.stroke(); });
+    g.restore();
+    if(cv===activeCv){
+      var tsArr=hist._ts||[]; var ts=tsArr[tsArr.length-1-off]||'';
+      showTip(cv,hx,rows,ts);
+    }
+  } else if(cv===activeCv){ var tp=$('#tip'); if(tp) tp.classList.remove('on'); }
+}
+
+/* ---------- customizable sensor preferences ---------- */
+var DEFAULT_PREFS = function(){
+  return {
+    cards:{cpu:true,gpu:true,mem:true,dsk:true,fan:true,pow:true,net:true},
+    hiddenHw:{},
+    hiddenSensors:{},
+    pinned:{},
+    fanRoles:{pump:'',rad:'',cab:''},
+    nicId:''
+  };
+};
+var PREFS = DEFAULT_PREFS();
+var lastRoot = null, lastHws = [], drawerOpen = false;
+
+function mergePrefs(p){
+  var d = DEFAULT_PREFS();
+  if(!p || typeof p !== 'object') return d;
+  if(p.cards) for(var k in d.cards) if(p.cards.hasOwnProperty(k)) d.cards[k] = p.cards[k] !== false;
+  if(p.hiddenHw && typeof p.hiddenHw === 'object') d.hiddenHw = p.hiddenHw;
+  if(p.hiddenSensors && typeof p.hiddenSensors === 'object') d.hiddenSensors = p.hiddenSensors;
+  if(p.pinned && typeof p.pinned === 'object') d.pinned = p.pinned;
+  if(p.fanRoles && typeof p.fanRoles === 'object'){
+    d.fanRoles.pump = p.fanRoles.pump || '';
+    d.fanRoles.rad = p.fanRoles.rad || '';
+    d.fanRoles.cab = p.fanRoles.cab || '';
+  }
+  if(typeof p.nicId === 'string') d.nicId = p.nicId;
+  return d;
+}
+try{
+  var _lp = JSON.parse(localStorage.getItem('lhmPrefs_v1') || 'null');
+  if(_lp) PREFS = mergePrefs(_lp);
+}catch(e){}
+
+function sensorKey(hwId, type, name){ return hwId + '|' + type + '|' + name; }
+function escHtml(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function unitOf(raw, type){
+  var m = String(raw||'').trim().match(/[^\d.,\s-]+$/);
+  if(m) return m[0];
+  var map = {Temperature:'°C',Load:'%',Power:'W',Clock:'MHz',Fan:'RPM',Voltage:'V',Current:'A',Data:'GB',SmallData:'MB',Level:'%'};
+  return map[type] || '';
+}
+function pinnedKeys(){
+  var arr = [];
+  for(var k in PREFS.pinned) if(PREFS.pinned.hasOwnProperty(k)) arr.push(k);
+  return arr;
+}
+function updateCustBadge(){
+  var cnt = pinnedKeys().length;
+  var hiddenCards = 0;
+  for(var k in PREFS.cards) if(PREFS.cards.hasOwnProperty(k) && PREFS.cards[k]===false) hiddenCards++;
+  var total = cnt + hiddenCards + Object.keys(PREFS.hiddenHw||{}).length + Object.keys(PREFS.hiddenSensors||{}).length;
+  var b = $('#custBadge');
+  if(b){ b.textContent = total; b.style.display = total>0 ? 'inline-block' : 'none'; }
+}
+function savePrefs(){
+  updateCustBadge();
+  var payload = {
+    theme: thSel ? thSel.value : 'dark',
+    iv: ivSel ? ivSel.value : '2000',
+    hw: hwSel ? hwSel.value : '5',
+    prefs: PREFS
+  };
+  try{ localStorage.setItem('lhmPrefs_v1', JSON.stringify(PREFS)); }catch(e){}
+  try{
+    var x = new XMLHttpRequest();
+    x.open('POST', '/api/prefs', true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.send(JSON.stringify(payload));
+  }catch(e){}
+}
+function loadServerPrefs(){
+  try{
+    var x = new XMLHttpRequest();
+    x.open('GET', '/api/prefs', true);
+    x.onreadystatechange = function(){
+      if(x.readyState!==4 || x.status<200 || x.status>=300) return;
+      try{
+        var data = JSON.parse(x.responseText || '{}');
+        if(data && data.prefs){
+          PREFS = mergePrefs(data.prefs);
+          try{ localStorage.setItem('lhmPrefs_v1', JSON.stringify(PREFS)); }catch(e){}
+        }
+        if(data && data.theme && thSel){ thSel.value = data.theme; localStorage.setItem('lhmTheme', data.theme); applyTheme(data.theme); }
+        if(data && data.iv && ivSel){ ivSel.value = data.iv; localStorage.setItem('lhmIv', data.iv); calcHist(); trimHist(); }
+        if(data && data.hw && hwSel){ hwSel.value = data.hw; localStorage.setItem('lhmHistWin', data.hw); calcHist(); trimHist(); }
+        updateCustBadge();
+        if(lastRoot){ built = false; update(lastRoot); }
+      }catch(e){}
+    };
+    x.send();
+  }catch(e){}
+}
+updateCustBadge();
+
+/* ---------- layout (built once, then updated in place) ---------- */
+var built=false, model=null;
+function findFanTag(list,re){
+  var arr=flatMap(list,function(h){ return SS(h,'Fan',re).map(function(s){ return {name:s.name,max:s.max,value:s.value,hw:h.name,hwId:h.id}; }); });
+  return arr[0]||null;
+}
+function resolveFanRole(sio, roleVal, defaultRe){
+  if(roleVal==='none') return null;
+  if(roleVal){
+    for(var i=0;i<sio.length;i++){
+      var h=sio[i], fans=SS(h,'Fan');
+      for(var j=0;j<fans.length;j++){
+        if(sensorKey(h.id,'Fan',fans[j].name)===roleVal)
+          return {name:fans[j].name,max:fans[j].max,value:fans[j].value,hw:h.name,hwId:h.id};
+      }
+    }
+  }
+  return findFanTag(sio, defaultRe);
+}
+function pickNic(hws){
+  var nics=hws.filter(function(h){ return kind(h.id)==='nic' && !PREFS.hiddenHw[h.id]; });
+  if(!nics.length) return null;
+  if(PREFS.nicId){
+    for(var j=0;j<nics.length;j++) if(nics[j].id===PREFS.nicId) return nics[j];
+  }
+  var score=function(n){
+    var phys=!/bluetooth|vethernet|virtual|loopback|local area connection\*/i.test(n.name);
+    var dl=S(n,'Throughput',/Download/), ul=S(n,'Throughput',/Upload/), ut=S(n,'Load',/Utilization/);
+    var dD=val(n,'Data',/Downloaded/)||0, dU=val(n,'Data',/Uploaded/)||0;
+    var act=rateConv(dl?dl.rawMax:null,dl?dl.max:0,'KB')+rateConv(ul?ul.rawMax:null,ul?ul.max:0,'KB')+(ut?(ut.max||0)*100:0)+(dD+dU)*1000;
+    return (phys?1e7:0)+act;
+  };
+  var best=nics[0], bs=score(best);
+  for(var i=1;i<nics.length;i++){ var sc=score(nics[i]); if(sc>bs){ best=nics[i]; bs=sc; } }
+  return best;
+}
+function build(hws){
+  var by=function(k){ return hws.filter(function(h){ return kind(h.id)===k; }); };
+  var cpu=by('cpu')[0], ram=by('ram')[0], vram=by('vram')[0],
+      gpus=by('gpu').filter(function(gp){ return !PREFS.hiddenHw[gp.id]; }),
+      disks=by('disk').filter(function(d){ return !PREFS.hiddenHw[d.id]; }),
+      dimms=by('dimm'), bats=by('bat'), sio=by('sio').concat(by('mb'));
+  var aioPump=resolveFanRole(sio, PREFS.fanRoles.pump, /^Fan #6$/);
+  var aioRad=resolveFanRole(sio, PREFS.fanRoles.rad, /^Fan #2$/);
+  var cabFan=resolveFanRole(sio, PREFS.fanRoles.cab, /^Fan #4$/);
+  var nic=PREFS.cards.net!==false ? pickNic(hws) : null;
+  var pKeys=pinnedKeys();
+  var fanColors=['#4fd8ff','#2ee6a6','#ffb347','#ff6b9d','#b36bff'];
+
+  var customItems = [];
+  pKeys.forEach(function(pk, idx){
+    var cfg = PREFS.pinned[pk];
+    if(!cfg) return;
+    customItems.push({key:pk, idx:idx, hwId:cfg.hwId, hwName:cfg.hwName||cfg.hwId, type:cfg.type, name:cfg.name, chart:!!cfg.chart, color:fanColors[idx%fanColors.length]});
+  });
+
+  var isMovedFan=function(h,s){
+    if(kind(h.id)==='gpu') return true;
+    var k=sensorKey(h.id,'Fan',s.name);
+    if(aioPump && sensorKey(aioPump.hwId,'Fan',aioPump.name)===k) return true;
+    if(aioRad && sensorKey(aioRad.hwId,'Fan',aioRad.name)===k) return true;
+    if(cabFan && sensorKey(cabFan.hwId,'Fan',cabFan.name)===k) return true;
+    return false;
+  };
+  var fanSensors=flatMap(hws,function(h){
+    return SS(h,'Fan').filter(function(s){
+      var k=sensorKey(h.id,'Fan',s.name);
+      return !isMovedFan(h,s) && !PREFS.hiddenSensors[k] && s.value!=null && s.value>0;
+    }).map(function(s){ return {name:s.name,max:s.max,value:s.value,hw:h.name,hwId:h.id}; });
+  });
+
+  model={cpu:cpu,ram:ram,vram:vram,gpus:gpus,disks:disks,dimms:dimms,bats:bats,aioPump:aioPump,aioRad:aioRad,cabFan:cabFan,nic:nic,fans:fanSensors,custom:customItems,gpuDetails:[],hws:hws};
+  var g='';
+
+  if(cpu && PREFS.cards.cpu!==false){
+    var cpuFanSer=[];
+    if(aioPump) cpuFanSer.push({k:'cpu.pump',l:aioPump.name+' (RPM)',c:'#4fd8ff'});
+    if(aioRad) cpuFanSer.push({k:'cpu.rad',l:aioRad.name+' (RPM)',c:'#2ee6a6'});
+    g+=card('cpu','--cpu','cpu','CPU',cpu.name,
+      '<div class="row">'+ring('cpuR','Utilization')+'<div class="stats">'+
+        stat('cpuT','Package temp','°C')+stat('cpuP','Package power','W')+
+        stat('cpuC','Clock avg','MHz')+stat('cpuCab','Cabinet Est.','W')+'</div></div>'+
+       ((aioPump||aioRad)?'<div class="sub">AIO Cooling</div><div class="fancool">'+
+         (aioPump?fanChip('cpuPump','AIO Pump',true):'')+
+         (aioRad?fanChip('cpuRad','AIO Radiator',false):'')+
+       '</div>':'')+
+       chart('cpuCh',[{k:'cpu.load',l:'Load %',c:'#5b8cff',max:100},{k:'cpu.temp',l:'Temp °C',c:'#ff8a5b',max:100},{k:'cpu.pow',l:'Power W',c:'#ffd34d'}])+
+       (cpuFanSer.length?'<div class="sub">Fan speed</div>'+chart('cpuFanCh',cpuFanSer,'sm',1000):''));
+  }
+  if(gpus.length && PREFS.cards.gpu!==false) gpus.forEach(function(gp,i){
+    var gFans=SS(gp,'Fan').filter(function(f){ return !PREFS.hiddenSensors[sensorKey(gp.id,'Fan',f.name)]; });
+    var hasHot=val(gp,'Temperature',/Hot Spot/)!=null;
+    var hasMemT=val(gp,'Temperature',/Memory Junction/)!=null;
+    var gFanColors=['#4fd8ff','#b36bff','#ffb347','#ff6b9d'];
+    var gSeries=[{k:'gpu'+i+'.load',l:'Load %',c:'#2ee6a6',max:100},{k:'gpu'+i+'.temp',l:'Temp °C',c:'#ff8a5b',max:100}];
+    if(hasMemT) gSeries.push({k:'gpu'+i+'.vramt',l:'VRAM °C',c:'#b36bff',max:110});
+    gSeries.push({k:'gpu'+i+'.pow',l:'Power W',c:'#ffd34d'});
+    g+=card('gpu','--gpu','gpu','GPU'+(gpus.length>1?' '+(i+1):''),gp.name,
+      '<div class="row">'+ring('gpuR'+i,'Utilization','data-gputip="'+i+'"')+'<div class="stats">'+
+        stat('gpuT'+i,'Temperature','°C')+stat('gpuP'+i,'Power','W')+
+        stat('gpuC'+i,'Core clock','MHz')+(hasHot?stat('gpuH'+i,'Hot Spot','°C'):stat('gpuF'+i,'Fan','RPM'))+'</div></div>'+
+       (gFans.length?'<div class="sub">GPU Fans</div><div class="fancool">'+gFans.map(function(f,fi){ return fanChip('gpuFan'+i+'_'+fi,f.name,false); }).join('')+'</div>':'')+
+       chart('gpuCh'+i,gSeries)+
+       (gFans.length?'<div class="sub">Fan speed</div>'+chart('gpuFanCh'+i,gFans.map(function(f,fi){ return {k:'gpu'+i+'.fan'+fi,l:f.name+' (RPM)',c:gFanColors[fi%gFanColors.length]}; }),'sm',1000):''),
+      '','','gpuSub'+i,'data-gputip="'+i+'"');
+  });
+  if((ram||vram) && PREFS.cards.mem!==false){
+    var dimmT=dimms.filter(function(d){ return val(d,'Temperature',/^DIMM/)!=null; });
+    var dimmCap=dimms.reduce(function(a,d){ return a+(val(d,'Data',/Capacity/)||0); },0);
+    g+=card('mem','--mem','mem','Memory',(dimms.length?dimms.length+' DIMM · '+fmt(dimmCap)+' GB':'RAM'),
+      '<div class="row">'+ring('memR','Physical')+'<div class="stats">'+
+        stat('memU','Used','GB')+stat('memA','Available','GB')+
+        stat('memV','Virtual load','%')+stat('memVU','Virtual used','GB')+'</div></div>'+
+       (cabFan?'<div class="sub">Cabinet Fans</div><div class="fancool">'+fanChip('memCabFan','Cabinet Fans',false)+'</div>':'')+
+       (dimmT.length?'<div class="sub">DIMM temperature</div><div class="bars">'+dimms.map(function(d,i){ return val(d,'Temperature',/^DIMM/)!=null?bar('dimm'+i,d.name):''; }).join('')+'</div>':'')+
+       chart('memCh',[{k:'mem.load',l:'Physical %',c:'#b36bff',max:100},{k:'mem.vload',l:'Virtual %',c:'#4fd8ff',max:100}])+
+       (cabFan?'<div class="sub">Fan speed</div>'+chart('memFanCh',[{k:'mem.cabFan',l:'Cabinet Fans (RPM)',c:'#4fd8ff'}],'sm',1000):''));
+  }
+  if(disks.length && PREFS.cards.dsk!==false){
+    var dTot=disks.reduce(function(a,d){ return a+(val(d,'Data',/Total Space/)||0); },0);
+    g+=card('dsk','--dsk','dsk','Storage',disks.length+' drive'+(disks.length>1?'s':'')+(dTot?' · '+fmt(dTot)+' GB':''),
+      '<div class="row">'+ring('dskR','Space used')+'<div class="stats">'+
+        stat('dskU','Used','GB')+stat('dskF','Free','GB')+
+        stat('dskRd','Read','MB/s')+stat('dskWr','Write','MB/s')+'</div></div>'+
+       '<div class="sub">Drives</div><div class="fancool">'+disks.map(function(d,i){ return drvChip('dChip'+i,d.name); }).join('')+'</div>'+
+       disks.map(function(d,i){ return '<div class="sub">'+d.name+'</div>'+chart('dIoCh'+i,[{k:'d'+i+'.rd',l:'Read (MB/s)',c:'#4fd8ff'},{k:'d'+i+'.wr',l:'Write (MB/s)',c:'#2ee6a6'}],'sm',10); }).join(''));
+  }
+  if(fanSensors.length && PREFS.cards.fan!==false) g+=card('fan','--fan','fan','Fans',fanSensors.length+' active',
+    '<div class="fancool" style="margin-top:0">'+fanSensors.map(function(s,i){ return fanChip('fan'+i,s.name,false); }).join('')+'</div>'+
+    chart('fanCh',fanSensors.slice(0,5).map(function(s,i){ return {k:'fan'+i,l:s.name,c:fanColors[i%fanColors.length]}; })));
+
+  var showFanCard = fanSensors.length && PREFS.cards.fan!==false;
+  if(PREFS.cards.pow!==false){
+    var powItems=[
+      ['pwCpu','CPU Package (measured)'],
+      ['pwGpu','GPU Package (measured)'],
+      ['pwRam','RAM (est.)'],
+      ['pwDsk','Storage (est.)'],
+      ['pwFan','Fans & AIO (est.)'],
+      ['pwBrd','Board & VRM (est.)']
+    ];
+    g+=card('pow','--pow','pow','Cabinet Power','Measured CPU/GPU + live component estimates',
+      '<div class="bars cols">'+powItems.map(function(p){ return bar(p[0],p[1]); }).join('')+'</div>'+
+       chart('powCh',[{k:'pow.cab',l:'Cabinet Total Est. (W)',c:'#ff8a5b'},{k:'pow.meas',l:'Measured CPU + GPU (W)',c:'#ffd34d'}],'',60),
+      showFanCard?'':'half',
+      '<div style="margin-left:auto;text-align:right"><div style="font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px">Cabinet Est.</div><div id="powTot" style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--pow)">–</div></div>');
+  }
+  if(nic){
+    g+=card('net','--net','net','Network',nic.name,
+      '<div class="stats" style="margin-bottom:10px">'+
+        stat('netDl','Download','KB/s')+stat('netUl','Upload','KB/s')+
+        stat('netDd','Downloaded','GB')+stat('netDu','Uploaded','GB')+'</div>'+
+       bar('netUtil','Link utilization')+
+       chart('netCh',[{k:'net.dl',l:'Download (KB/s)',c:'#2ee6a6'},{k:'net.ul',l:'Upload (KB/s)',c:'#4fd8ff'}],'',100),
+      showFanCard?'':'half',
+      '<div style="margin-left:auto;text-align:right"><div style="font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px">Link Util.</div><div id="netTot" style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--net)">–</div></div>',
+      'netSub');
+  }
+  if(customItems.length){
+    var hasChart = customItems.some(function(c){ return c.chart; });
+    var extraCls = (customItems.length>3 || hasChart) ? 'wide' : 'half';
+    g+=card('custom','--mb','mb','Monitored Sensors',customItems.length+' custom sensor'+(customItems.length>1?'s':''),
+      '<div class="pin-grid">'+customItems.map(function(c){
+        return '<div class="pin-tile" id="pinT'+c.idx+'">'+
+          '<div class="pt-h"><span title="'+escHtml(c.name)+'">'+escHtml(c.name)+'</span><em class="pk" id="pinPk'+c.idx+'"></em></div>'+
+          '<div class="pt-hw" title="'+escHtml(c.hwName)+'">'+escHtml(c.hwName)+' · '+escHtml(c.type)+'</div>'+
+          '<div class="pt-v" id="pinV'+c.idx+'">–</div>'+
+          (c.chart ? chart('pinCh'+c.idx,[{k:'pin.'+c.idx,l:c.name,c:c.color}],'sm') : '')+
+        '</div>';
+      }).join('')+'</div>',
+      extraCls);
+  }
+  if(!g){
+    g='<section class="card wide"><div class="empty">All cards are hidden. Click <b>Sensors</b> in the header to enable cards or monitor sensors.</div></section>';
+  }
+  $('#grid').innerHTML=g; built=true;
+}
+
+/* ---------- live update ---------- */
+function update(root){
+  lastRoot = root;
+  var hws=flatten(root);
+  lastHws = hws;
+  if(!built) build(hws);
+  push('_ts',new Date().toLocaleTimeString());
+  var by=function(k){ return hws.filter(function(h){ return kind(h.id)===k; }); };
+  var cpu=by('cpu')[0], ram=by('ram')[0], vram=by('vram')[0],
+      allGpus=by('gpu'), gpus=allGpus.filter(function(gp){ return !PREFS.hiddenHw[gp.id]; }),
+      allDisks=by('disk'), disks=allDisks.filter(function(d){ return !PREFS.hiddenHw[d.id]; }),
+      dimms=by('dimm');
+  var compName=(root.Children&&root.Children[0]&&root.Children[0].Text)||'Hardware';
+  $('#host').childNodes[0].nodeValue=compName+' ';
+  $('#sub').textContent=[cpu?cpu.name:null,gpus[0]?gpus[0].name:null].filter(Boolean).join('  ·  ');
+
+  function liveFan(hwId,name){
+    for(var i=0;i<hws.length;i++) if(hws[i].id===hwId) return S(hws[i],'Fan',new RegExp('^'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));
+    return null;
+  }
+  if(cpu && PREFS.cards.cpu!==false){
+    var load=val(cpu,'Load',/^CPU Total/), pkS=S(cpu,'Power',/Package/), pk=pkS?pkS.value:null;
+    var tS=S(cpu,'Temperature',/Package|Tctl/)||S(cpu,'Temperature',/Core Max|Core Average/);
+    var t=tS?tS.value:null;
+    var clocks=SS(cpu,'Clock',/Core #/).map(function(s){ return s.value; });
+    var clk=clocks.length?clocks.reduce(function(a,b){ return a+b; },0)/clocks.length:null;
+    var clkMax=trackPeak('cpuClk',clk);
+    setRing('cpuR',load);
+    setStat('cpuT',t,0,'°C',tS&&tS.max!=null?'↑'+fmt(tS.max,0)+'°':'',tS?'Min '+fmt(tS.min,1)+' °C · Max '+fmt(tS.max,1)+' °C':'');
+    setStat('cpuP',pk,1,'W',pkS&&pkS.max!=null?'↑'+fmt(pkS.max,1)+'W':'',pkS?'Min '+fmt(pkS.min,1)+' W · Max '+fmt(pkS.max,1)+' W':'');
+    setStat('cpuC',clk,0,'MHz',clkMax!=null?'↑'+fmt(clkMax,0):'','Session peak avg '+fmt(clkMax,0)+' MHz');
+    push('cpu.load',load); push('cpu.temp',t); push('cpu.pow',pk);
+    if(model.aioPump){ var sp=liveFan(model.aioPump.hwId,model.aioPump.name); setFanChip('cpuPump',sp?sp.value:null,Math.max(model.aioPump.max||0,(sp&&sp.max)||0,3000)); push('cpu.pump',sp?sp.value:null); }
+    if(model.aioRad){ var sr=liveFan(model.aioRad.hwId,model.aioRad.name); setFanChip('cpuRad',sr?sr.value:null,Math.max(model.aioRad.max||0,(sr&&sr.max)||0,2200)); push('cpu.rad',sr?sr.value:null); }
+  }
+  if(PREFS.cards.gpu!==false) gpus.forEach(function(gp,i){
+    var loads=SS(gp,'Load').filter(function(s){ return !/Memory|Fan|Controller/i.test(s.name); });
+    var core=val(gp,'Load',/GPU Core|^D3D 3D/);
+    if(core==null&&loads.length) core=Math.max.apply(null,loads.map(function(s){ return s.value; }));
+    var tS=S(gp,'Temperature',/Core|GPU/)||SS(gp,'Temperature')[0]; var t=tS?tS.value:null;
+    var hotS=S(gp,'Temperature',/Hot Spot/), hot=hotS?hotS.value:null;
+    var memTS=S(gp,'Temperature',/Memory Junction/), memT=memTS?memTS.value:null;
+    var pS=S(gp,'Power',/./), p=pS?pS.value:null;
+    var clkS=S(gp,'Clock',/Core/), clk=clkS?clkS.value:null;
+    var mClkS=S(gp,'Clock',/Memory/), mClk=mClkS?mClkS.value:null;
+    var fanS=S(gp,'Fan',/./), fan=fanS?fanS.value:null;
+    setRing('gpuR'+i,core);
+    setStat('gpuT'+i,t,0,'°C',tS&&tS.max!=null?'↑'+fmt(tS.max,0)+'°':'',tS?'Min '+fmt(tS.min,1)+' °C · Max '+fmt(tS.max,1)+' °C':'');
+    setStat('gpuP'+i,p,1,'W',pS&&pS.max!=null?'↑'+fmt(pS.max,1)+'W':'',pS?'Min '+fmt(pS.min,1)+' W · Max '+fmt(pS.max,1)+' W':'');
+    setStat('gpuC'+i,clk,0,'MHz',clkS&&clkS.max!=null?'↑'+fmt(clkS.max,0):'',clkS?'Min '+fmt(clkS.min,0)+' MHz · Max '+fmt(clkS.max,0)+' MHz':'');
+    if(hot!=null) setStat('gpuH'+i,hot,1,'°C',hotS&&hotS.max!=null?'↑'+fmt(hotS.max,0)+'°':'',hotS?'Min '+fmt(hotS.min,1)+' °C · Max '+fmt(hotS.max,1)+' °C':'');
+    else setStat('gpuF'+i,fan,0,'RPM',fanS&&fanS.max!=null?'↑'+fmt(fanS.max,0):'');
+    if(memT!=null) push('gpu'+i+'.vramt',memT);
+    var gsub=$('#gpuSub'+i); if(gsub) gsub.textContent=gp.name+(mClk!=null?' · Mem '+fmt(mClk,0)+' MHz':'');
+    var vUsed=val(gp,'SmallData',/Memory Used/)||val(gp,'Data',/Memory Used/);
+    var vTot=val(gp,'SmallData',/Memory Total/)||val(gp,'Data',/Memory Total/);
+    var pcieRx=S(gp,'Throughput',/PCIe Rx/), pcieTx=S(gp,'Throughput',/PCIe Tx/);
+    var brdP=val(gp,'Load',/Board Power/);
+    var gd=[];
+    if(mClk!=null) gd.push({l:'Memory Clock',c:'#2ee6a6',v:fmt(mClk,0)+' MHz'+(mClkS&&mClkS.max!=null?' (↑'+fmt(mClkS.max,0)+')':'')});
+    if(memT!=null) gd.push({l:'VRAM Junction',c:'#b36bff',v:fmt(memT,1)+' °C'+(memTS&&memTS.max!=null?' (↑'+fmt(memTS.max,1)+')':'')});
+    if(vUsed!=null&&vTot) gd.push({l:'VRAM Used',c:'#4fd8ff',v:fmt(vUsed,0)+' / '+fmt(vTot,0)+' MB'});
+    if(pcieRx) gd.push({l:'PCIe Rx',c:'#ffd34d',v:fmt(rateConv(pcieRx.raw,pcieRx.value,'MB'),1)+' MB/s'});
+    if(pcieTx) gd.push({l:'PCIe Tx',c:'#ff8a5b',v:fmt(rateConv(pcieTx.raw,pcieTx.value,'MB'),1)+' MB/s'});
+    if(brdP!=null) gd.push({l:'Board Power',c:'#ff6b9d',v:fmt(brdP,1)+' %'});
+    model.gpuDetails[i]=gd;
+    SS(gp,'Fan').filter(function(f){ return !PREFS.hiddenSensors[sensorKey(gp.id,'Fan',f.name)]; }).forEach(function(f,fi){
+      var cObj=SS(gp,'Control').filter(function(c){ return c.name===f.name; })[0];
+      var ctrl=cObj?cObj.value:null;
+      setFanChip('gpuFan'+i+'_'+fi,f.value,Math.max(f.max||0,3000),ctrl!=null?fmt(ctrl)+'%':'');
+      push('gpu'+i+'.fan'+fi,f.value);
+    });
+    push('gpu'+i+'.load',core); push('gpu'+i+'.temp',t); push('gpu'+i+'.pow',p);
+  });
+  if(ram && PREFS.cards.mem!==false){
+    var rl=val(ram,'Load',/Memory/), ruS=S(ram,'Data',/Used/), raS=S(ram,'Data',/Available/);
+    setRing('memR',rl);
+    setStat('memU',ruS?ruS.value:null,1,'GB',ruS&&ruS.max!=null?'↑'+fmt(ruS.max,1)+'G':'',ruS?'Min '+fmt(ruS.min,1)+' GB · Max '+fmt(ruS.max,1)+' GB':'');
+    setStat('memA',raS?raS.value:null,1,'GB');
+    push('mem.load',rl);
+  }
+  if(vram && PREFS.cards.mem!==false){ var vl=val(vram,'Load',/Memory/), vuS=S(vram,'Data',/Used/); setStat('memV',vl,0,'%'); setStat('memVU',vuS?vuS.value:null,1,'GB',vuS&&vuS.max!=null?'↑'+fmt(vuS.max,1)+'G':''); push('mem.vload',vl); }
+  if(PREFS.cards.mem!==false) dimms.forEach(function(d,i){ var t=val(d,'Temperature',/^DIMM/); var lim=val(d,'Temperature',/Critical High/)||85; setBar('dimm'+i,t/lim*100,fmt(t,1)+' °C',70,90); });
+  if(model.cabFan && PREFS.cards.mem!==false){ var sc=liveFan(model.cabFan.hwId,model.cabFan.name); setFanChip('memCabFan',sc?sc.value:null,Math.max(model.cabFan.max||0,(sc&&sc.max)||0,2200)); push('mem.cabFan',sc?sc.value:null); }
+
+  if(disks.length && PREFS.cards.dsk!==false){
+    var totCap=0, totFree=0, totRd=0, totWr=0;
+    disks.forEach(function(d,i){
+      var used=val(d,'Load',/Used Space/);
+      var dt=val(d,'Temperature',/Composite|^Temperature$|Drive/);
+      if(dt==null){ var dt0=SS(d,'Temperature')[0]; dt=dt0?dt0.value:null; }
+      var free=val(d,'Data',/Free Space/)||0, tot=val(d,'Data',/Total Space/)||0;
+      var life=val(d,'Level',/^Life|Remaining/);
+      var rS=S(d,'Throughput',/Read/), wS=S(d,'Throughput',/Write/);
+      var rd=rS?rateConv(rS.raw,rS.value,'MB'):0, wr=wS?rateConv(wS.raw,wS.value,'MB'):0;
+      totCap+=tot; totFree+=free; totRd+=rd; totWr+=wr;
+      setDrvChip('dChip'+i,dt,used,life);
+      push('d'+i+'.rd',rd); push('d'+i+'.wr',wr);
+    });
+    var usedGB=totCap-totFree, pct=totCap?usedGB/totCap*100:null;
+    var rdPk=trackPeak('dskRd',totRd), wrPk=trackPeak('dskWr',totWr);
+    setRing('dskR',pct,null,80,92);
+    setStat('dskU',totCap?usedGB:null,0,'GB'); setStat('dskF',totCap?totFree:null,0,'GB');
+    setStat('dskRd',totRd,1,'MB/s',rdPk!=null?'↑'+fmt(rdPk,1):'','Session peak '+fmt(rdPk,1)+' MB/s');
+    setStat('dskWr',totWr,1,'MB/s',wrPk!=null?'↑'+fmt(wrPk,1):'','Session peak '+fmt(wrPk,1)+' MB/s');
+  }
+  // fans
+  if(PREFS.cards.fan!==false) (model.fans||[]).forEach(function(s,i){
+    var live=liveFan(s.hwId,s.name); var v=live?live.value:null;
+    setFanChip('fan'+i,v,Math.max(s.max||0,(live&&live.max)||0,2500)); push('fan'+i,v);
+  });
+  // Cabinet power (measured CPU+GPU + live-estimated RAM, Storage, Fans/AIO, Board/VRM)
+  var cpuW=cpu?(val(cpu,'Power',/Package/)||0):0;
+  var gpuW=allGpus.reduce(function(a,gp){ return a+(val(gp,'Power',/./)||0); },0);
+  var ramLoad=ram?(val(ram,'Load',/Memory/)||0):0;
+  var ramW=(dimms.length||(ram?2:0))*(2.0+1.8*(ramLoad/100));
+  var dskW=allDisks.reduce(function(a,d){
+    var act=val(d,'Load',/Total Activity/)||0;
+    if(d.id.indexOf('/nvme')===0) return a+0.8+4.5*(act/100);
+    if(d.id.indexOf('/hdd')===0) return a+3.5+4.0*(act/100);
+    return a+0.5+2.5*(act/100);
+  },0);
+  var fanW=flatMap(hws.filter(function(h){ return kind(h.id)!=='gpu'; }),function(h){ return SS(h,'Fan'); }).reduce(function(a,s){
+    var r=s.value||0; if(r<=0) return a;
+    if(/^Fan #6$|pump/i.test(s.name)) return a+2.5+2.5*clamp(r/2500,0,1.5);
+    return a+0.5+2.0*Math.pow(clamp(r/2000,0,1.5),2);
+  },0);
+  var measW=cpuW+gpuW;
+  var brdW=(cpu||gpus.length)?18+0.10*measW:0;
+  var cabW=measW+ramW+dskW+fanW+brdW;
+  var barScale=Math.max(cabW,60);
+  setBar('pwCpu',cpuW/barScale*100,fmt(cpuW,1)+' W',999,999);
+  setBar('pwGpu',gpuW/barScale*100,fmt(gpuW,1)+' W',999,999);
+  setBar('pwRam',ramW/barScale*100,'~'+fmt(ramW,1)+' W',999,999);
+  setBar('pwDsk',dskW/barScale*100,'~'+fmt(dskW,1)+' W',999,999);
+  setBar('pwFan',fanW/barScale*100,'~'+fmt(fanW,1)+' W',999,999);
+  setBar('pwBrd',brdW/barScale*100,'~'+fmt(brdW,1)+' W',999,999);
+  var pt=$('#powTot'); if(pt) pt.innerHTML='~'+fmt(cabW,1)+'<small style="font-size:12px;color:var(--mut);font-weight:400;margin-left:3px">W</small>';
+  var cabPk=trackPeak('cabW',cabW);
+  var cc=$('#cpuCab'); if(cc) cc.innerHTML='~'+fmt(cabW,1)+'<small>W</small>';
+  var ccpk=$('#cpuCabpk'); if(ccpk&&cabPk!=null) ccpk.textContent='↑'+fmt(cabPk,0)+'W';
+  var ccst=$('#st_cpuCab'); if(ccst&&cabPk!=null) ccst.title='Session peak ~'+fmt(cabPk,1)+' W';
+  push('pow.cab',cabW); push('pow.meas',measW);
+  // Network
+  var nic=pickNic(hws);
+  if(nic&&$('#netDl')){
+    var ns=$('#netSub'); if(ns) ns.textContent=nic.name;
+    var dlS=S(nic,'Throughput',/Download/), ulS=S(nic,'Throughput',/Upload/), utS=S(nic,'Load',/Utilization/);
+    var dlKB=dlS?rateConv(dlS.raw,dlS.value,'KB'):0, ulKB=ulS?rateConv(ulS.raw,ulS.value,'KB'):0;
+    var dlPk=dlS?rateConv(dlS.rawMax,dlS.max,'KB'):null, ulPk=ulS?rateConv(ulS.rawMax,ulS.max,'KB'):null;
+    var rDl=fmtRateKB(dlKB), rUl=fmtRateKB(ulKB), rDlPk=dlPk!=null?fmtRateKB(dlPk):null, rUlPk=ulPk!=null?fmtRateKB(ulPk):null;
+    setStat('netDl',rDl.v,rDl.d,rDl.u,rDlPk?'↑'+fmt(rDlPk.v,rDlPk.d)+rDlPk.u[0]:'',rDlPk?'Peak '+fmt(rDlPk.v,rDlPk.d)+' '+rDlPk.u:'');
+    setStat('netUl',rUl.v,rUl.d,rUl.u,rUlPk?'↑'+fmt(rUlPk.v,rUlPk.d)+rUlPk.u[0]:'',rUlPk?'Peak '+fmt(rUlPk.v,rUlPk.d)+' '+rUlPk.u:'');
+    setStat('netDd',val(nic,'Data',/Downloaded/),2,'GB');
+    setStat('netDu',val(nic,'Data',/Uploaded/),2,'GB');
+    var ut=utS?utS.value:0, utMax=utS?utS.max:null;
+    setBar('netUtil',ut,fmt(ut,1)+'%'+(utMax!=null?' (↑'+fmt(utMax,1)+'%)':''),75,92);
+    var nt=$('#netTot'); if(nt) nt.innerHTML=fmt(ut,1)+'<small style="font-size:12px;color:var(--mut);font-weight:400;margin-left:2px">%</small>';
+    push('net.dl',dlKB); push('net.ul',ulKB);
+  }
+  // Custom / Pinned Sensors
+  if(model.custom && model.custom.length){
+    var hwMap={};
+    hws.forEach(function(h){ hwMap[h.id]=h; });
+    model.custom.forEach(function(c){
+      var hwObj=hwMap[c.hwId], sObj=null;
+      if(hwObj){
+        for(var j=0;j<hwObj.sensors.length;j++){
+          var sn=hwObj.sensors[j];
+          if(sn.type===c.type && sn.name===c.name){ sObj=sn; break; }
+        }
+      }
+      var vEl=$('#pinV'+c.idx), pkEl=$('#pinPk'+c.idx), tEl=$('#pinT'+c.idx);
+      if(sObj){
+        var u=unitOf(sObj.raw, sObj.type);
+        var dec=(sObj.type==='Voltage'||sObj.type==='Current'||sObj.type==='Power'||sObj.type==='Data'||sObj.type==='Throughput')?2:(sObj.type==='Temperature'?1:0);
+        if(sObj.value!=null && Math.abs(sObj.value)>=100 && dec>1) dec=1;
+        if(vEl) vEl.innerHTML=(sObj.value!=null?fmt(sObj.value,dec):'–')+(u?'<small>'+escHtml(u)+'</small>':'');
+        if(pkEl) pkEl.textContent=sObj.max!=null?('↑'+fmt(sObj.max,dec)):'';
+        if(tEl) tEl.title='Min '+(sObj.min!=null?fmt(sObj.min,dec):'–')+' · Max '+(sObj.max!=null?fmt(sObj.max,dec):'–')+' '+u;
+        if(c.chart && sObj.value!=null) push('pin.'+c.idx, sObj.value);
+      }else{
+        if(vEl) vEl.textContent='–';
+      }
+    });
+  }
+  saveHist();
+  each('canvas',drawChart);
+  if(activeGpuEl) showGpuTip(activeGpuEl,activeGpuPos[0],activeGpuPos[1]);
+  if(drawerOpen) updateDrawerLiveValues();
+}
+
+/* ---------- theme ---------- */
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: light)'):{matches:false};
+function applyTheme(mode){
+  var eff=mode==='auto'?(mq.matches?'light':'dark'):mode;
+  document.documentElement.setAttribute('data-theme',eff);
+  each('.leg i[data-c]',function(i){ i.style.background=palCol(i.getAttribute('data-c')); });
+  each('canvas',drawChart);
+}
+var thSel=$('#th');
+thSel.value=localStorage.getItem('lhmTheme')||'dark';
+applyTheme(thSel.value);
+thSel.onchange=function(){ localStorage.setItem('lhmTheme',thSel.value); applyTheme(thSel.value); savePrefs(); };
+if(mq.addEventListener) mq.addEventListener('change',function(){ if(thSel.value==='auto') applyTheme('auto'); });
+else if(mq.addListener) mq.addListener(function(){ if(thSel.value==='auto') applyTheme('auto'); });
+
+/* ---------- polling (XHR for full iPad 2 / iOS 9 + modern compatibility) ---------- */
+var timer;
+function tick(){
+  var st=$('#status');
+  var xhr=new XMLHttpRequest();
+  xhr.open('GET',SRC+'/data.json',true);
+  xhr.timeout=5000;
+  xhr.onreadystatechange=function(){
+    if(xhr.readyState!==4) return;
+    if(xhr.status>=200&&xhr.status<300){
+      try{
+        update(JSON.parse(xhr.responseText));
+        st.className='pill live'; $('#stxt').textContent='live · '+new Date().toLocaleTimeString();
+      }catch(e){ st.className='pill err'; $('#stxt').textContent='parse error'; if(window.console) console.error(e); }
+    }else{
+      st.className='pill err'; $('#stxt').textContent='disconnected';
+    }
+    timer=setTimeout(tick,+$('#iv').value);
+  };
+  xhr.send();
+}
+$('#iv').onchange=function(){
+  localStorage.setItem('lhmIv',ivSel.value);
+  calcHist(); trimHist(); saveHist(); savePrefs();
+  clearTimeout(timer); tick();
+};
+$('#hw').onchange=function(){
+  localStorage.setItem('lhmHistWin',hwSel.value);
+  calcHist(); trimHist(); saveHist(); savePrefs();
+  each('canvas',drawChart);
+};
+window.addEventListener('resize',function(){ each('canvas',drawChart); });
+var activeGpuEl=null, activeGpuPos=[0,0];
+function findAttrTarget(el,limit,attr){
+  while(el&&el!==limit){ if(el.getAttribute&&el.getAttribute(attr)!=null) return el; el=el.parentNode; }
+  return null;
+}
+function handleHover(target,cx,cy){
+  var cv=target&&target.tagName==='CANVAS'?target:null;
+  if(activeCv&&activeCv!==cv){ delete activeCv._hx; drawChart(activeCv); activeCv=null; }
+  var gpuEl=cv?null:findAttrTarget(target,gridEl,'data-gputip');
+  activeGpuEl=gpuEl; activeGpuPos=[cx,cy];
+  if(cv){
+    activeCv=cv;
+    var r=cv.getBoundingClientRect();
+    cv._hx=clamp(cx-r.left,0,r.width);
+    cv._cy=cy;
+    drawChart(cv);
+  } else if(gpuEl){
+    showGpuTip(gpuEl,cx,cy);
+  } else {
+    $('#tip').classList.remove('on');
+  }
+}
+function clearHover(){
+  if(activeCv){ delete activeCv._hx; drawChart(activeCv); activeCv=null; }
+  activeGpuEl=null;
+  $('#tip').classList.remove('on');
+}
+var gridEl=$('#grid');
+gridEl.addEventListener('mousemove',function(e){ handleHover(e.target,e.clientX,e.clientY); });
+gridEl.addEventListener('mouseleave',clearHover);
+gridEl.addEventListener('touchstart',function(e){ if(e.touches[0]) handleHover(e.target,e.touches[0].clientX,e.touches[0].clientY); });
+gridEl.addEventListener('touchmove',function(e){ if(e.touches[0]) handleHover(e.target,e.touches[0].clientX,e.touches[0].clientY); });
+gridEl.addEventListener('touchend',clearHover);
+
+/* ---------- customize sensors drawer ---------- */
+var openHwMap={};
+function rebuildAndSave(){
+  savePrefs();
+  if(lastRoot){ built=false; update(lastRoot); }
+}
+function openDrawer(){
+  drawerOpen=true;
+  $('#drawerBg').classList.add('open');
+  $('#drawer').classList.add('open');
+  $('#drawer').setAttribute('aria-hidden','false');
+  renderDrawer();
+}
+function closeDrawer(){
+  drawerOpen=false;
+  $('#drawerBg').classList.remove('open');
+  $('#drawer').classList.remove('open');
+  $('#drawer').setAttribute('aria-hidden','true');
+}
+function renderDrawer(){
+  var body=$('#drawerBody');
+  if(!body) return;
+  var q=($('#sensorSearch').value||'').trim().toLowerCase();
+  var html='';
+
+  if(!q){
+    var cardDefs=[['cpu','CPU'],['gpu','GPU'],['mem','Memory'],['dsk','Storage'],['fan','Fans'],['pow','Cabinet Power'],['net','Network']];
+    html+='<div class="dsec"><div class="dsec-t">Dashboard Cards</div><div class="dchips">';
+    cardDefs.forEach(function(cd){
+      var on=PREFS.cards[cd[0]]!==false;
+      html+='<label class="dchip '+(on?'on':'')+'"><input type="checkbox" data-card="'+cd[0]+'" '+(on?'checked':'')+' style="display:none">'+cd[1]+'</label>';
+    });
+    html+='</div></div>';
+
+    var sio=lastHws.filter(function(h){ var k=kind(h.id); return k==='sio'||k==='mb'; });
+    var sioFans=flatMap(sio,function(h){ return SS(h,'Fan').map(function(s){ return {k:sensorKey(h.id,'Fan',s.name),label:h.name+' · '+s.name}; }); });
+    var nics=lastHws.filter(function(h){ return kind(h.id)==='nic'; });
+    if(sioFans.length || nics.length>1){
+      html+='<div class="dsec"><div class="dsec-t">Component Mapping</div>';
+      if(sioFans.length){
+        var roles=[['pump','AIO Pump'],['rad','AIO Radiator'],['cab','Cabinet Fan']];
+        roles.forEach(function(r){
+          var cur=PREFS.fanRoles[r[0]]||'';
+          html+='<div class="drow"><span class="dn">'+r[1]+'</span><select data-fanrole="'+r[0]+'">'+
+            '<option value=""'+(cur===''?' selected':'')+'>Auto</option>'+
+            '<option value="none"'+(cur==='none'?' selected':'')+'>None</option>'+
+            sioFans.map(function(f){ return '<option value="'+escHtml(f.k)+'"'+(cur===f.k?' selected':'')+'>'+escHtml(f.label)+'</option>'; }).join('')+
+          '</select></div>';
+        });
+      }
+      if(nics.length){
+        html+='<div class="drow"><span class="dn">Network Adapter</span><select id="nicPick">'+
+          '<option value=""'+(!PREFS.nicId?' selected':'')+'>Auto (Most Active)</option>'+
+          nics.map(function(n){ return '<option value="'+escHtml(n.id)+'"'+(PREFS.nicId===n.id?' selected':'')+'>'+escHtml(n.name)+'</option>'; }).join('')+
+        '</select></div>';
+      }
+      html+='</div>';
+    }
+  }
+
+  html+='<div class="dsec"><div class="dsec-t">Hardware &amp; Sensors ('+(lastHws.length?lastHws.length+' devices':'waiting for data')+')</div>';
+  if(!lastHws.length){
+    html+='<div class="empty">Waiting for LibreHardwareMonitor data...</div>';
+  } else {
+    lastHws.forEach(function(h, hi){
+      var hk=kind(h.id);
+      var matching=h.sensors.filter(function(s){
+        if(!q) return true;
+        return h.name.toLowerCase().indexOf(q)>=0 || s.name.toLowerCase().indexOf(q)>=0 || s.type.toLowerCase().indexOf(q)>=0;
+      });
+      if(q && !matching.length) return;
+      var isOpen=!!q || !!openHwMap[h.id] || hi===0;
+      var canHideHw=(hk==='disk'||hk==='gpu');
+      var hwShown=!PREFS.hiddenHw[h.id];
+      html+='<div class="dhw '+(isOpen?'open':'')+'" data-hwid="'+escHtml(h.id)+'">'+
+        '<div class="dhw-h"><span>'+escHtml(h.name)+'</span>'+
+        (canHideHw?'<label class="dchip '+(hwShown?'on':'')+'" onclick="event.stopPropagation()"><input type="checkbox" data-hwhide="'+escHtml(h.id)+'" '+(hwShown?'checked':'')+' style="display:none">'+(hwShown?'Monitored':'Hidden')+'</label>':'')+
+        '<small>'+matching.length+'</small></div><div class="dhw-b">';
+      matching.forEach(function(s){
+        var k=sensorKey(h.id,s.type,s.name);
+        var isPinned=!!PREFS.pinned[k];
+        var isFan=s.type==='Fan';
+        var fanVis=!PREFS.hiddenSensors[k];
+        var valStr=s.raw!=null?String(s.raw):fmt(s.value,1);
+        html+='<div class="drow" data-srow="'+escHtml(k)+'">'+
+          '<span class="dn" title="'+escHtml(s.name)+'"><span class="dt">'+escHtml(s.type)+'</span> · '+escHtml(s.name)+'</span>'+
+          '<span class="dv" data-liveval="'+escHtml(k)+'">'+escHtml(valStr)+'</span>'+
+          (isFan?'<label class="dchip '+(fanVis?'on':'')+'" title="Show/hide in Fans card"><input type="checkbox" data-fanvis="'+escHtml(k)+'" '+(fanVis?'checked':'')+' style="display:none">Fan</label>':'')+
+          '<label class="dchip '+(isPinned?'on':'')+'" title="Monitor in Custom Sensors card"><input type="checkbox" data-pin="'+escHtml(k)+'" data-hwn="'+escHtml(h.name)+'" data-hwi="'+escHtml(h.id)+'" data-st="'+escHtml(s.type)+'" data-sn="'+escHtml(s.name)+'" '+(isPinned?'checked':'')+' style="display:none">'+(isPinned?'Pinned':'Pin')+'</label>'+
+          (isPinned?'<label class="dchip '+(PREFS.pinned[k].chart?'on':'')+'" title="Toggle live chart"><input type="checkbox" data-pinchart="'+escHtml(k)+'" '+(PREFS.pinned[k].chart?'checked':'')+' style="display:none">Chart</label>':'')+
+        '</div>';
+      });
+      html+='</div></div>';
+    });
+  }
+  html+='</div>';
+  body.innerHTML=html;
+}
+function updateDrawerLiveValues(){
+  var map={};
+  lastHws.forEach(function(h){
+    h.sensors.forEach(function(s){ map[sensorKey(h.id,s.type,s.name)]=s.raw!=null?String(s.raw):fmt(s.value,1); });
+  });
+  each('[data-liveval]',function(el){
+    var k=el.getAttribute('data-liveval');
+    if(map[k]!==undefined) el.textContent=map[k];
+  });
+}
+
+$('#custBtn').onclick=openDrawer;
+$('#drawerClose').onclick=closeDrawer;
+$('#drawerBg').onclick=closeDrawer;
+$('#sensorSearch').oninput=renderDrawer;
+$('#btnResetPrefs').onclick=function(){
+  PREFS=DEFAULT_PREFS();
+  renderDrawer();
+  rebuildAndSave();
+};
+$('#btnExportPrefs').onclick=function(){
+  var blob=new Blob([JSON.stringify(PREFS,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='dashboard-sensors.json';
+  a.click();
+};
+$('#btnImportPrefs').onclick=function(){ $('#importFile').click(); };
+$('#importFile').onchange=function(e){
+  var f=e.target.files && e.target.files[0];
+  if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      PREFS=mergePrefs(JSON.parse(r.result));
+      renderDrawer();
+      rebuildAndSave();
+    }catch(err){ alert('Invalid preferences JSON'); }
+  };
+  r.readAsText(f);
+  e.target.value='';
+};
+$('#drawerBody').addEventListener('click',function(e){
+  var hdr=findAttrTarget(e.target,$('#drawerBody'),'data-hwid');
+  if(hdr && e.target.closest && e.target.closest('.dhw-h') && !e.target.closest('label')){
+    var id=hdr.getAttribute('data-hwid');
+    openHwMap[id]=!hdr.classList.contains('open');
+    hdr.classList.toggle('open');
+  }
+});
+$('#drawerBody').addEventListener('change',function(e){
+  var t=e.target;
+  if(t.hasAttribute('data-card')){
+    PREFS.cards[t.getAttribute('data-card')]=t.checked;
+    renderDrawer(); rebuildAndSave();
+  }else if(t.hasAttribute('data-hwhide')){
+    var hid=t.getAttribute('data-hwhide');
+    if(t.checked) delete PREFS.hiddenHw[hid]; else PREFS.hiddenHw[hid]=true;
+    renderDrawer(); rebuildAndSave();
+  }else if(t.hasAttribute('data-fanvis')){
+    var fk=t.getAttribute('data-fanvis');
+    if(t.checked) delete PREFS.hiddenSensors[fk]; else PREFS.hiddenSensors[fk]=true;
+    renderDrawer(); rebuildAndSave();
+  }else if(t.hasAttribute('data-pin')){
+    var pk=t.getAttribute('data-pin');
+    if(t.checked){
+      PREFS.pinned[pk]={
+        hwId:t.getAttribute('data-hwi'),
+        hwName:t.getAttribute('data-hwn'),
+        type:t.getAttribute('data-st'),
+        name:t.getAttribute('data-sn'),
+        chart:true
+      };
+    }else{
+      delete PREFS.pinned[pk];
+    }
+    renderDrawer(); rebuildAndSave();
+  }else if(t.hasAttribute('data-pinchart')){
+    var ck=t.getAttribute('data-pinchart');
+    if(PREFS.pinned[ck]) PREFS.pinned[ck].chart=t.checked;
+    renderDrawer(); rebuildAndSave();
+  }else if(t.hasAttribute('data-fanrole')){
+    PREFS.fanRoles[t.getAttribute('data-fanrole')]=t.value;
+    rebuildAndSave();
+  }else if(t.id==='nicPick'){
+    PREFS.nicId=t.value;
+    rebuildAndSave();
+  }
+});
+
+/* ---------- fullscreen mode (WebView2 native + browser fallback) ---------- */
+var ICO_FS_ENTER='<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+var ICO_FS_EXIT='<svg viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
+var isFs=false;
+function setFsUi(active){
+  isFs=!!active;
+  document.body.classList.toggle('is-fs', isFs);
+  var ico=$('#fsIco'), lbl=$('#fsLbl'), btn=$('#fsBtn');
+  if(ico) ico.innerHTML=isFs?ICO_FS_EXIT:ICO_FS_ENTER;
+  if(lbl) lbl.textContent=isFs?'Exit':'Full';
+  if(btn) btn.title=isFs?'Exit Fullscreen (Esc / F11)':'Enter Fullscreen (F11)';
+  each('canvas',drawChart);
+}
+setFsUi(false);
+
+var hasWvBridge=!!(window.chrome && window.chrome.webview);
+if(hasWvBridge){
+  window.chrome.webview.addEventListener('message',function(ev){
+    var d=ev.data;
+    if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){} }
+    if(d && d.type==='fullscreen') setFsUi(d.active);
+  });
+  window.chrome.webview.postMessage('getFullscreen');
+}else{
+  var onDocFs=function(){
+    var f=!!(document.fullscreenElement||document.webkitFullscreenElement);
+    setFsUi(f);
+  };
+  document.addEventListener('fullscreenchange',onDocFs);
+  document.addEventListener('webkitfullscreenchange',onDocFs);
+}
+$('#fsBtn').onclick=function(){
+  if(hasWvBridge){
+    window.chrome.webview.postMessage('toggleFullscreen');
+  }else{
+    var d=document, el=d.documentElement;
+    if(!(d.fullscreenElement||d.webkitFullscreenElement)){
+      if(el.requestFullscreen) el.requestFullscreen();
+      else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }else{
+      if(d.exitFullscreen) d.exitFullscreen();
+      else if(d.webkitExitFullscreen) d.webkitExitFullscreen();
+    }
+  }
+};
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'||e.keyCode===27){
+    if(drawerOpen){ closeDrawer(); return; }
+    if(hasWvBridge && isFs) window.chrome.webview.postMessage('exitFullscreen');
+  }
+});
+
+loadServerPrefs();
+tick();
+</script>
+</body>
+</html>

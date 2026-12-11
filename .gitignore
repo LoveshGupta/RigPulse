@@ -1,0 +1,18 @@
+# Downloaded dependencies and build outputs
+deps/
+build/
+dist/
+snapshots/
+
+# Compiled binaries and archives
+*.exe
+*.dll
+*.pdb
+*.zip
+*.sha256
+
+# Editor / OS clutter
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini

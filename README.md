@@ -124,6 +124,7 @@ Optional CLI flags:
 | Toggle Fullscreen | **Full** header button, **`F11`**, or Tray → **Fullscreen** |
 | Exit Fullscreen / Close Drawer | **`Esc`** |
 | Configure Server IP & Port | **`Ctrl+,`** or Tray → **Configure Server IP & Port...** |
+| Toggle Start on Sign-in | Tray → **Start on Windows Sign-in** |
 | Reload Dashboard | **`F5`** or **`Ctrl+R`** |
 | Open WebView2 DevTools | **`F12`** |
 

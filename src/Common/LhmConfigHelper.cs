@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -323,6 +324,58 @@ namespace LhmDashboard.Common
                 "  \"endpointUrl\": \"" + EscapeJs(baseUrl) + "\"\r\n" +
                 "}\r\n";
             File.WriteAllText(jsonPath, json, new UTF8Encoding(false));
+        }
+
+        public static bool IsAutoStartEnabled()
+        {
+            return RunSchtasks("/Query /TN \"RigPulse UI\"") == 0;
+        }
+
+        public static bool SetAutoStartEnabled(bool enable, string lhmExePath, string rigPulseExePath)
+        {
+            if (enable)
+            {
+                if (!string.IsNullOrEmpty(lhmExePath) && File.Exists(lhmExePath))
+                {
+                    RunSchtasks(string.Format(
+                        "/Create /F /TN \"RigPulse LHM\" /TR \"\\\"{0}\\\"\" /SC ONLOGON /RL HIGHEST",
+                        lhmExePath));
+                }
+                int uiRc = RunSchtasks(string.Format(
+                    "/Create /F /TN \"RigPulse UI\" /TR \"\\\"{0}\\\"\" /SC ONLOGON /RL HIGHEST",
+                    rigPulseExePath));
+                return uiRc == 0;
+            }
+
+            RunSchtasks("/Delete /TN \"RigPulse LHM\" /F");
+            RunSchtasks("/Delete /TN \"RigPulse UI\" /F");
+            RunSchtasks("/Delete /TN \"LibreHardwareMonitor Dashboard LHM\" /F");
+            RunSchtasks("/Delete /TN \"LibreHardwareMonitor Dashboard UI\" /F");
+            return !IsAutoStartEnabled();
+        }
+
+        private static int RunSchtasks(string args)
+        {
+            try
+            {
+                using (var p = Process.Start(new ProcessStartInfo
+                {
+                    FileName = "schtasks.exe",
+                    Arguments = args,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    UseShellExecute = false
+                }))
+                {
+                    if (p == null) return -1;
+                    p.WaitForExit(8000);
+                    return p.ExitCode;
+                }
+            }
+            catch
+            {
+                return -1;
+            }
         }
 
         private static string EscapeJs(string s)

@@ -114,12 +114,7 @@ namespace LhmDashboard.Setup
             if (opts.RegisterAutoStart)
             {
                 report(80, "Registering sign-in auto-start scheduled tasks...");
-                RunHidden("schtasks.exe", string.Format(
-                    "/Create /F /TN \"RigPulse LHM\" /TR \"\\\"{0}\\\"\" /SC ONLOGON /RL HIGHEST",
-                    lhmExe));
-                RunHidden("schtasks.exe", string.Format(
-                    "/Create /F /TN \"RigPulse UI\" /TR \"\\\"{0}\\\"\" /SC ONLOGON /RL HIGHEST",
-                    dashboardExe));
+                LhmConfigHelper.SetAutoStartEnabled(true, lhmExe, dashboardExe);
             }
 
             report(85, "Registering application in Windows Installed Apps...");

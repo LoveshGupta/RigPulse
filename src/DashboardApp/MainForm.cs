@@ -46,6 +46,7 @@ namespace LhmDashboard.App
         private ToolStripMenuItem _endpointMenuItem;
         private ToolStripMenuItem _trayOnCloseItem;
         private ToolStripMenuItem _fullscreenMenuItem;
+        private ToolStripMenuItem _autoStartMenuItem;
 
         private bool _forceExit;
         private bool _isFullscreen;
@@ -184,6 +185,8 @@ namespace LhmDashboard.App
             {
                 bool isShown = Visible && WindowState != FormWindowState.Minimized;
                 toggleItem.Text = isShown ? "Hide Dashboard" : "Show Dashboard";
+                if (_autoStartMenuItem != null)
+                    _autoStartMenuItem.Checked = LhmConfigHelper.IsAutoStartEnabled();
             };
 
             _endpointMenuItem = new ToolStripMenuItem("Endpoint: " + _endpoint.ClientBaseUrl);
@@ -222,6 +225,12 @@ namespace LhmDashboard.App
                 ToggleFullscreen();
             };
 
+            _autoStartMenuItem = new ToolStripMenuItem("Start on Windows Sign-in")
+            {
+                Checked = LhmConfigHelper.IsAutoStartEnabled()
+            };
+            _autoStartMenuItem.Click += (s, e) => ToggleAutoStart();
+
             var exitItem = new ToolStripMenuItem("Exit");
             exitItem.Click += (s, e) =>
             {
@@ -237,6 +246,7 @@ namespace LhmDashboard.App
             menu.Items.Add(browserItem);
             menu.Items.Add(launchLhmItem);
             menu.Items.Add(_trayOnCloseItem);
+            menu.Items.Add(_autoStartMenuItem);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(exitItem);
 
@@ -252,6 +262,23 @@ namespace LhmDashboard.App
                 if (e.Button == MouseButtons.Left)
                     ToggleVisibilityFromTray();
             };
+        }
+
+        private void ToggleAutoStart()
+        {
+            bool enable = !LhmConfigHelper.IsAutoStartEnabled();
+            bool ok = LhmConfigHelper.SetAutoStartEnabled(enable, _lhmExePath, Application.ExecutablePath);
+            if (_autoStartMenuItem != null)
+                _autoStartMenuItem.Checked = LhmConfigHelper.IsAutoStartEnabled();
+
+            if (!ok)
+            {
+                MessageBox.Show(
+                    "Could not update Windows sign-in auto-start scheduled task. Make sure RigPulse is running as Administrator.",
+                    "RigPulse",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
         }
 
         private void ToggleVisibilityFromTray()

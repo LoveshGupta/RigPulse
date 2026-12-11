@@ -116,7 +116,7 @@ $authorName = if (-not [string]::IsNullOrWhiteSpace($user.name)) { $user.name } 
 $commitIdentity = @{ name = $authorName; email = $noreplyEmail }
 
 $commitBody = @{
-    message = "Initial release of RigPulse v1.0.0"
+    message = "Add Start on Windows Sign-in tray menu toggle"
     tree = $tree.sha
     parents = @($parentSha)
     author = $commitIdentity
